@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Backrooms: Escape the Nightmare Entities</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            color: #ffffcc;
+        }
+
+        #game-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* ================= CRT & VHS OVERLAYS ================= */
+        #vhs-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.65), inset 0 0 40px rgba(255, 230, 100, 0.12);
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.015), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 4px 100%;
+            z-index: 10;
+        }
+
+        #glitch-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            background: repeating-linear-gradient(0deg, rgba(255,255,255,0.12), rgba(255,255,255,0.12) 2px, transparent 2px, transparent 4px);
+            mix-blend-mode: color-dodge;
+            z-index: 11;
+            transition: opacity 0.05s ease;
+        }
+
+        #blood-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(circle at center, transparent 15%, rgba(180, 0, 0, 0.88) 70%, rgba(70, 0, 0, 0.99) 100%);
+            mix-blend-mode: multiply;
+            z-index: 12;
+            transition: opacity 0.1s ease;
+        }
+
+        #thisman-jumpscare-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-color: #000;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: contain;
+            opacity: 0;
+            z-index: 95;
+            transition: opacity 0.08s ease;
+        }
+
+        #static-noise-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 96;
+            background: repeating-radial-gradient(circle, #fff 0, #000 1px, #fff 2px, #000 3px);
+            mix-blend-mode: difference;
+        }
+
+        /* ================= HIGH-TECH VHS HUD ================= */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 30px;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            text-shadow: 0 0 10px rgba(255, 235, 120, 0.7), 2px 2px 4px #000;
+            font-size: 16px;
+            letter-spacing: 2px;
+        }
+
+        .cam-rec {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #ff3333;
+            font-weight: 900;
+        }
+
+        .rec-dot {
+            width: 14px;
+            height: 14px;
+            background: #ff1111;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #ff0000;
+            animation: pulse-dot 1s infinite alternate;
+        }
+
+        @keyframes pulse-dot {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0.2; transform: scale(0.85); }
+        }
+
+        .cam-info-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .time-code {
+            font-size: 22px;
+            font-weight: bold;
+            color: #fffae6;
+            letter-spacing: 3px;
+        }
+
+        .location-tag {
+            font-size: 12px;
+            color: #ddcc77;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 8px;
+            border: 1px solid #776633;
+        }
+
+        .cam-status {
+            text-align: right;
+            font-size: 14px;
+            line-height: 1.4;
+            color: #eedd99;
+        }
+
+        .hud-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* 심플한 하얀 점 조준점 */
+        .crosshair {
+            width: 5px;
+            height: 5px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #ffffff, 0 0 2px #000000;
+        }
+
+        .crouch-indicator {
+            font-size: 13px;
+            font-weight: bold;
+            color: #55ffff;
+            background: rgba(0, 40, 50, 0.7);
+            border: 1px solid #33cccc;
+            padding: 3px 10px;
+            border-radius: 3px;
+            letter-spacing: 2px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .crouch-indicator.active {
+            opacity: 1;
+        }
+
+        .danger-alert {
+            position: absolute;
+            top: 75px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 22px;
+            font-weight: 900;
+            color: #ff2222;
+            letter-spacing: 4px;
+            text-shadow: 0 0 15px #ff0000, 2px 2px 0 #000;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .hud-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .monitor-panel {
+            background: rgba(15, 15, 10, 0.85);
+            border: 2px solid #665522;
+            padding: 10px 16px;
+            border-radius: 6px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 330px;
+        }
+
+        .ecg-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ecg-canvas {
+            width: 140px;
+            height: 32px;
+            background: #0d0d08;
+            border: 1px solid #443311;
+            border-radius: 2px;
+        }
+
+        .ecg-text {
+            font-size: 14px;
+            font-weight: bold;
+            color: #66ff66;
+            letter-spacing: 1px;
+        }
+
+        .ecg-text.panic {
+            color: #ff3333;
+            animation: pulse-dot 0.4s infinite alternate;
+        }
+
+        .sprint-status-box {
+            background: rgba(25, 25, 10, 0.9);
+            border: 1px solid #777733;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            color: #ffee88;
+            font-weight: bold;
+        }
+
+        .guide-box {
+            background: rgba(10, 10, 5, 0.85);
+            border-left: 4px solid #ffcc00;
+            padding: 10px 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #ddddaa;
+            text-shadow: 1px 1px 2px #000;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .guide-box span.key {
+            background: #333318;
+            border: 1px solid #777733;
+            color: #ffff88;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        /* ================= MODAL SCREENS ================= */
+        .screen-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 2, 0.96);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .glitch-title {
+            font-size: 48px;
+            color: #ffea75;
+            letter-spacing: 10px;
+            text-shadow: 0 0 25px rgba(255, 234, 117, 0.8), 3px 3px 0 #000;
+            margin-bottom: 8px;
+        }
+
+        .subtitle-desc {
+            font-size: 16px;
+            color: #bbbb88;
+            margin-bottom: 24px;
+            max-width: 720px;
+            line-height: 1.6;
+        }
+
+        .entity-cards-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .entity-card {
+            background: rgba(25, 25, 15, 0.9);
+            border: 2px solid #555522;
+            padding: 12px 18px;
+            border-radius: 6px;
+            text-align: left;
+            width: 220px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.8);
+        }
+
+        .entity-card h4 {
+            font-size: 15px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .entity-card p {
+            font-size: 12px;
+            color: #aaaa77;
+            line-height: 1.4;
+        }
+
+        .entity-card.man h4 { color: #ff8888; }
+        .entity-card.chicken h4 { color: #ffcc55; }
+        .entity-card.horse h4 { color: #cc88ff; }
+
+        .enter-btn-main {
+            background: #887722;
+            color: #ffffff;
+            border: 3px solid #ffee88;
+            padding: 18px 60px;
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            font-family: inherit;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            box-shadow: 0 0 30px rgba(255, 238, 136, 0.6);
+            margin-top: 10px;
+        }
+
+        .enter-btn-main:hover {
+            background: #bbaa33;
+            transform: scale(1.08);
+            box-shadow: 0 0 45px rgba(255, 255, 180, 0.9);
+        }
+
+        .enter-btn-main:active {
+            transform: scale(0.96);
+        }
+
+        .death-title {
+            color: #ff1111 !important;
+            text-shadow: 0 0 35px #ff0000 !important;
+            animation: pulse-dot 0.3s infinite alternate;
+        }
+
+        .win-title {
+            color: #55ff88 !important;
+            text-shadow: 0 0 35px #55ff88 !important;
+        }
+    </style>
+    <!-- Three.js UMD -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Post-process Filters & Jumpscare Overlays -->
+    <div id="vhs-overlay"></div>
+    <div id="glitch-overlay"></div>
+    <div id="blood-overlay"></div>
+    <div id="thisman-jumpscare-overlay"></div>
+    <div id="static-noise-overlay"></div>
+
+    <!-- In-Game HUD -->
+    <div id="hud">
+        <div class="hud-top">
+            <div class="cam-rec">
+                <div class="rec-dot"></div>
+                <span>CAM-01 [LIVE]</span>
+            </div>
+
+            <div class="cam-info-center">
+                <div id="time-code" class="time-code">00:00:00</div>
+                <div class="location-tag">LEVEL 0 : INFINITE MAZE (65x65)</div>
+            </div>
+
+            <div class="cam-status">
+                <div id="mic-level">MIC: [██████░░░]</div>
+                <div>SIGNAL: STABLE [60Hz]</div>
+            </div>
+        </div>
+
+        <div class="hud-center">
+            <div id="danger-alert" class="danger-alert">⚠ ENTITY PROXIMITY CRITICAL ⚠</div>
+            <div class="crosshair"></div>
+            <div id="crouch-indicator" class="crouch-indicator">[CROUCHING / 기어가는 중]</div>
+        </div>
+
+        <div class="hud-bottom">
+            <div class="monitor-panel">
+                <div class="ecg-row">
+                    <canvas id="ecg-canvas" class="ecg-canvas" width="140" height="32"></canvas>
+                    <div id="ecg-bpm" class="ecg-text">HR: 75 BPM</div>
+                </div>
+
+                <div class="sprint-status-box">
+                    <span>SPRINT (SHIFT) :</span>
+                    <span style="color:#55ff88;">UNLIMITED [2X SPEED]</span>
+                </div>
+            </div>
+
+            <div class="guide-box">
+                <div><b>[생존 핵심 전략: 벽 밀착 코너링 회피]</b></div>
+                <div>• 엔티티가 매우 빠릅니다! <b>벽에 바짝 붙어 모퉁이를 급선회</b>하여 따돌리세요!</div>
+                <div>• 대형 산업용 바리케이드는 <span class="key">Shift + Space</span> 롱점프로 넘으세요!</div>
+                <div>• 천장 셔터/전선 밑은 <span class="key">Ctrl</span>로 앉아서 기어가세요!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Modal (단일 대형 백룸 입장 버튼) -->
+    <div id="start-modal" class="screen-modal">
+        <h1 class="glitch-title">THE BACKROOMS</h1>
+        <p class="subtitle-desc">
+            <b>10배 넓어진 65x65 초대형 백룸</b>과 <b>2배 빨라진 엔티티들</b>의 추격!<br>
+            스태미나 제한 없는 무한 질주로 대형 장애물을 뛰어넘고, <b>벽에 붙어 코너를 급선회</b>하여 탈출하세요!
+        </p>
+
+        <div class="entity-cards-row">
+            <div class="entity-card man">
+                <h4>👤 디스맨 (This Man)</h4>
+                <p>인터넷 원작 몽타주. 잡히면 3초 후 TV 노이즈 폭발과 처절한 비명소리가 울립니다.</p>
+            </div>
+            <div class="entity-card chicken">
+                <h4>🐔 괴기한 닭 (Chicken)</h4>
+                <p>속도 13.4m/s의 초고속 괴물. 코너를 돌아 빗나가게 유도하세요!</p>
+            </div>
+            <div class="entity-card horse">
+                <h4>🐴 악몽의 말 (Horse)</h4>
+                <p>돌진 속도 14.5m/s. 잡히면 화면 가득 해골 턱을 벌리는 갑툭튀와 비명이 터집니다!</p>
+            </div>
+        </div>
+
+        <button id="start-game-btn" class="enter-btn-main" onclick="window.enterBackroomsGame()">🚪 백룸 입장</button>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="screen-modal hidden">
+        <h1 class="glitch-title death-title">YOU WERE CONSUMED</h1>
+        <p id="death-msg" class="subtitle-desc" style="color: #ffaaaa; font-size: 18px;">
+            엔티티에게 잔인하게 뜯어먹혀 백룸의 영원한 양분이 되었습니다...
+        </p>
+        <p id="death-time" class="subtitle-desc" style="color: #ffdddd;">생존 기록: 00:00:00</p>
+        <button id="retry-btn" class="enter-btn-main" onclick="window.restartBackroomsGame()">다시 생존 시도</button>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="screen-modal hidden">
+        <h1 class="glitch-title win-title">NO-CLIP ESCAPED!</h1>
+        <p class="subtitle-desc" style="color: #bbffcc; font-size: 18px;">
+            축하합니다! 65x65 초대형 백룸 미로 속에서 무사히 비상 탈출구를 찾아 탈출했습니다!
+        </p>
+        <p id="win-time" class="subtitle-desc" style="color: #ffffff;">탈출 성공 시간: 00:00:00</p>
+        <button id="play-again-btn" class="enter-btn-main" onclick="window.restartBackroomsGame()">다시 도전하기</button>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. Web Audio 합성 엔진 (배경음 70% 추가 대폭 감소: 극미세 볼륨)
+           ========================================================================== */
+        class BackroomsMasterAudio {
+            constructor() {
+                this.ctx = null;
+                this.humNodes = [];
+                this.isInitialized = false;
+            }
+
+            init() {
+                if (this.isInitialized) return;
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                    this.isInitialized = true;
+
+                    // 사용자 요청: 배경 험 소리를 추가로 70% 더 줄임 (극미세 볼륨)
+                    const harmonics = [
+                        { freq: 60, gain: 0.006, type: 'sawtooth' },
+                        { freq: 120, gain: 0.003, type: 'sine' },
+                        { freq: 180, gain: 0.002, type: 'sawtooth' },
+                        { freq: 360, gain: 0.001, type: 'triangle' },
+                        { freq: 32, gain: 0.006, type: 'sine' }
+                    ];
+
+                    harmonics.forEach(h => {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = h.type;
+                        osc.frequency.setValueAtTime(h.freq, this.ctx.currentTime);
+                        g.gain.setValueAtTime(h.gain, this.ctx.currentTime);
+                        osc.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start();
+                        this.humNodes.push({ osc, gain: g, baseGain: h.gain });
+                    });
+                } catch(e) {
+                    console.warn("Audio context init failed", e);
+                }
+            }
+
+            playWetFootstep(isSprinting, isCrouching) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                const thudOsc = this.ctx.createOscillator();
+                const thudGain = this.ctx.createGain();
+                thudOsc.type = 'sine';
+                const f = isSprinting ? 75 : (isCrouching ? 45 : 60);
+                thudOsc.frequency.setValueAtTime(f + Math.random() * 12, now);
+                thudOsc.frequency.exponentialRampToValueAtTime(20, now + 0.1);
+                thudGain.gain.setValueAtTime(isSprinting ? 0.3 : (isCrouching ? 0.06 : 0.18), now);
+                thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                thudOsc.connect(thudGain);
+                thudGain.connect(this.ctx.destination);
+                thudOsc.start(now);
+                thudOsc.stop(now + 0.12);
+
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.12);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.sin(i / 20) * Math.exp(-i / (this.ctx.sampleRate * 0.03));
+                }
+                const squish = this.ctx.createBufferSource();
+                squish.buffer = buffer;
+                const squishFilter = this.ctx.createBiquadFilter();
+                squishFilter.type = 'bandpass';
+                squishFilter.frequency.setValueAtTime(550, now);
+                squishFilter.Q.setValueAtTime(3.0, now);
+                const squishGain = this.ctx.createGain();
+                squishGain.gain.setValueAtTime(isSprinting ? 0.22 : 0.12, now);
+                squishGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+                squish.connect(squishFilter);
+                squishFilter.connect(squishGain);
+                squishGain.connect(this.ctx.destination);
+                squish.start(now);
+                squish.stop(now + 0.12);
+            }
+
+            playJump(isLongJump) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(isLongJump ? 95 : 75, now);
+                osc.frequency.exponentialRampToValueAtTime(isLongJump ? 220 : 160, now + 0.16);
+                gain.gain.setValueAtTime(isLongJump ? 0.35 : 0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+
+            playHeartbeat(bpm) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(58, now);
+                osc.frequency.exponentialRampToValueAtTime(26, now + 0.12);
+                const vol = Math.min(0.65, 0.15 + (bpm - 70) / 100 * 0.5);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playHumanScream(pitch = 750) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                const screamOsc = this.ctx.createOscillator();
+                screamOsc.type = 'sawtooth';
+                screamOsc.frequency.setValueAtTime(pitch, now);
+                screamOsc.frequency.exponentialRampToValueAtTime(320, now + 1.4);
+
+                const vibOsc = this.ctx.createOscillator();
+                vibOsc.frequency.setValueAtTime(42, now);
+                const vibGain = this.ctx.createGain();
+                vibGain.gain.setValueAtTime(85, now);
+                vibOsc.connect(vibGain);
+                vibGain.connect(screamOsc.frequency);
+                vibOsc.start(now);
+                vibOsc.stop(now + 1.5);
+
+                const screamFilter = this.ctx.createBiquadFilter();
+                screamFilter.type = 'bandpass';
+                screamFilter.frequency.setValueAtTime(1200, now);
+                screamFilter.Q.setValueAtTime(3.0, now);
+
+                const screamGain = this.ctx.createGain();
+                screamGain.gain.setValueAtTime(1.0, now);
+                screamGain.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+
+                screamOsc.connect(screamFilter);
+                screamFilter.connect(screamGain);
+                screamGain.connect(this.ctx.destination);
+                screamOsc.start(now);
+                screamOsc.stop(now + 1.5);
+            }
+
+            playUltraRealisticBoneAndFleshDestruction() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                const snapOsc = this.ctx.createOscillator();
+                const snapGain = this.ctx.createGain();
+                snapOsc.type = 'triangle';
+                snapOsc.frequency.setValueAtTime(190, now);
+                snapOsc.frequency.exponentialRampToValueAtTime(35, now + 0.25);
+                snapGain.gain.setValueAtTime(1.0, now);
+                snapGain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                snapOsc.connect(snapGain);
+                snapGain.connect(this.ctx.destination);
+                snapOsc.start(now);
+                snapOsc.stop(now + 0.3);
+
+                for (let k = 0; k < 6; k++) {
+                    const cTime = now + k * 0.18 + Math.random() * 0.05;
+                    const bSize = Math.floor(this.ctx.sampleRate * 0.2);
+                    const b = this.ctx.createBuffer(1, bSize, this.ctx.sampleRate);
+                    const d = b.getChannelData(0);
+                    for (let i = 0; i < bSize; i++) {
+                        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.025));
+                    }
+                    const n = this.ctx.createBufferSource();
+                    n.buffer = b;
+                    const f = this.ctx.createBiquadFilter();
+                    f.type = 'bandpass';
+                    f.frequency.setValueAtTime(400 + k * 140, cTime);
+                    f.Q.setValueAtTime(3.5, cTime);
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.95, cTime);
+                    g.gain.exponentialRampToValueAtTime(0.01, cTime + 0.2);
+                    n.connect(f);
+                    f.connect(g);
+                    g.connect(this.ctx.destination);
+                    n.start(cTime);
+                    n.stop(cTime + 0.2);
+                }
+
+                const ripSize = this.ctx.sampleRate * 2.0;
+                const ripBuffer = this.ctx.createBuffer(1, ripSize, this.ctx.sampleRate);
+                const ripData = ripBuffer.getChannelData(0);
+                for (let i = 0; i < ripSize; i++) {
+                    const squishEnv = Math.sin(i / 80) * Math.cos(i / 160);
+                    ripData[i] = (Math.random() * 2 - 1) * Math.abs(squishEnv);
+                }
+                const ripSource = this.ctx.createBufferSource();
+                ripSource.buffer = ripBuffer;
+                const lowpass = this.ctx.createBiquadFilter();
+                lowpass.type = 'lowpass';
+                lowpass.frequency.setValueAtTime(600, now);
+                const ripGain = this.ctx.createGain();
+                ripGain.gain.setValueAtTime(1.0, now);
+                ripGain.gain.exponentialRampToValueAtTime(0.01, now + 2.0);
+
+                ripSource.connect(lowpass);
+                lowpass.connect(ripGain);
+                ripGain.connect(this.ctx.destination);
+                ripSource.start(now);
+                ripSource.stop(now + 2.0);
+            }
+
+            playThisManStareSound() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(70, now);
+                osc.frequency.linearRampToValueAtTime(40, now + 3.0);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.linearRampToValueAtTime(0.7, now + 2.9);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 3.0);
+            }
+
+            playThisManScreamAndStaticBurst() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                const bufferSize = this.ctx.sampleRate * 1.6;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(1.0, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 1.6);
+                noise.connect(noiseGain);
+                noiseGain.connect(this.ctx.destination);
+                noise.start(now);
+                noise.stop(now + 1.6);
+
+                this.playHumanScream(780);
+            }
+
+            playHorseJumpscareSound() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                this.playHumanScream(680);
+                this.playUltraRealisticBoneAndFleshDestruction();
+
+                const thudOsc = this.ctx.createOscillator();
+                const thudGain = this.ctx.createGain();
+                thudOsc.type = 'sawtooth';
+                thudOsc.frequency.setValueAtTime(120, now);
+                thudOsc.frequency.exponentialRampToValueAtTime(30, now + 0.4);
+                thudGain.gain.setValueAtTime(1.0, now);
+                thudGain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                thudOsc.connect(thudGain);
+                thudGain.connect(this.ctx.destination);
+                thudOsc.start(now);
+                thudOsc.stop(now + 0.45);
+            }
+
+            playVictorySound() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [261.63, 329.63, 392.00, 523.25, 659.25].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+                    gain.gain.setValueAtTime(0.35, now + idx * 0.18);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.7);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.18);
+                    osc.stop(now + idx * 0.18 + 0.75);
+                });
+            }
+        }
+
+        /* ==========================================================================
+           2. 텍스처 생성기
+           ========================================================================== */
+        class TextureFactory {
+            static createWallpaperTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#dbca76';
+                ctx.fillRect(0, 0, 512, 512);
+
+                ctx.fillStyle = 'rgba(185, 160, 65, 0.45)';
+                for (let x = 0; x < 512; x += 16) ctx.fillRect(x, 0, 8, 512);
+
+                ctx.strokeStyle = 'rgba(145, 125, 45, 0.4)';
+                ctx.lineWidth = 3;
+                for (let y = 0; y < 512; y += 32) {
+                    for (let x = 0; x < 512; x += 32) {
+                        ctx.beginPath();
+                        ctx.moveTo(x + 16, y); ctx.lineTo(x + 32, y + 16);
+                        ctx.lineTo(x + 16, y + 32); ctx.lineTo(x, y + 16);
+                        ctx.closePath();
+                        ctx.stroke();
+                    }
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            static createCarpetTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#9c8c5a';
+                ctx.fillRect(0, 0, 512, 512);
+
+                const imgData = ctx.getImageData(0, 0, 512, 512);
+                const data = imgData.data;
+                for (let i = 0; i < data.length; i += 4) {
+                    const noise = (Math.random() - 0.5) * 45;
+                    data[i] = Math.min(255, Math.max(0, data[i] + noise));
+                    data[i+1] = Math.min(255, Math.max(0, data[i+1] + noise * 0.9));
+                    data[i+2] = Math.min(255, Math.max(0, data[i+2] + noise * 0.6));
+                }
+                ctx.putImageData(imgData, 0, 0);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(30, 30);
+                return tex;
+            }
+
+            static createCeilingTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#d2cbb5';
+                ctx.fillRect(0, 0, 512, 512);
+
+                ctx.strokeStyle = '#736b56';
+                ctx.lineWidth = 5;
+                for (let p = 0; p <= 512; p += 128) {
+                    ctx.beginPath();
+                    ctx.moveTo(p, 0); ctx.lineTo(p, 512);
+                    ctx.moveTo(0, p); ctx.lineTo(512, p);
+                    ctx.stroke();
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(30, 30);
+                return tex;
+            }
+
+            static createCautionStripeTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256; canvas.height = 64;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#e6b800';
+                ctx.fillRect(0, 0, 256, 64);
+
+                ctx.fillStyle = '#1a1a1a';
+                for (let x = -64; x < 256 + 64; x += 32) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x + 16, 0);
+                    ctx.lineTo(x - 16, 64);
+                    ctx.lineTo(x - 32, 64);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(3, 1);
+                return tex;
+            }
+
+            static createShutterTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 128; canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#3a3a38';
+                ctx.fillRect(0, 0, 128, 256);
+
+                for (let y = 0; y < 256; y += 16) {
+                    ctx.fillStyle = '#222220';
+                    ctx.fillRect(0, y, 128, 4);
+                    ctx.fillStyle = '#555550';
+                    ctx.fillRect(0, y + 4, 128, 6);
+                }
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            static getThisManOfficialTexture() {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.src = "https://upload.wikimedia.org/wikipedia/en/e/e1/This_Man_composite_sketch.jpg";
+
+                const texture = new THREE.Texture(img);
+                img.onload = () => {
+                    texture.needsUpdate = true;
+                };
+
+                const backupCanvas = TextureFactory.createThisManPortraitCanvas();
+                return { officialTexture: texture, backupCanvas: backupCanvas };
+            }
+
+            static createThisManPortraitCanvas() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#dfd8c4';
+                ctx.fillRect(0, 0, 512, 512);
+                ctx.fillStyle = '#111111';
+                ctx.strokeStyle = '#1a1a1a';
+
+                ctx.lineWidth = 22;
+                ctx.beginPath();
+                ctx.arc(256, 215, 178, Math.PI * 0.93, Math.PI * 2.07);
+                ctx.stroke();
+
+                for (let i = 0; i < 30; i++) {
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(85 + Math.random() * 35, 170 + i * 4);
+                    ctx.lineTo(65 + Math.random() * 20, 220 + i * 4);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(395 + Math.random() * 35, 170 + i * 4);
+                    ctx.lineTo(425 + Math.random() * 20, 220 + i * 4);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#0a0a0a';
+                ctx.beginPath();
+                ctx.roundRect(140, 190, 96, 26, 6);
+                ctx.roundRect(276, 190, 96, 26, 6);
+                ctx.roundRect(220, 195, 72, 18, 4);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(50, 45, 35, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(188, 252, 34, 18, 0, 0, Math.PI * 2);
+                ctx.ellipse(324, 252, 34, 18, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#111111';
+                ctx.beginPath();
+                ctx.arc(188, 252, 21, 0, Math.PI * 2);
+                ctx.arc(324, 252, 21, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(188, 252, 7, 0, Math.PI * 2);
+                ctx.arc(324, 252, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(188, 252, 3.5, 0, Math.PI * 2);
+                ctx.arc(324, 252, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#222222';
+                ctx.beginPath();
+                ctx.moveTo(256, 240); ctx.lineTo(232, 325); ctx.lineTo(280, 325);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#111111';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.arc(256, 358, 76, 0.12 * Math.PI, 0.88 * Math.PI);
+                ctx.stroke();
+
+                return canvas;
+            }
+
+            static createExitDoorTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#2b382e';
+                ctx.fillRect(0, 0, 256, 512);
+                ctx.strokeStyle = '#112211';
+                ctx.lineWidth = 12;
+                ctx.strokeRect(6, 6, 244, 500);
+
+                ctx.fillStyle = '#00dd44';
+                ctx.fillRect(35, 45, 186, 75);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 34px Courier New';
+                ctx.textAlign = 'center';
+                ctx.fillText('EMERGENCY', 128, 80);
+                ctx.font = 'bold 38px Courier New';
+                ctx.fillText('EXIT ➔', 128, 110);
+
+                ctx.fillStyle = '#cccccc';
+                ctx.fillRect(25, 270, 206, 24);
+                return new THREE.CanvasTexture(canvas);
+            }
+        }
+
+        /* ==========================================================================
+           3. 10배 초대형 미로 시스템 (65 x 65 = 4,225칸)
+           ========================================================================== */
+        class BackroomsMazeSystem {
+            constructor(width, height) {
+                this.width = width;
+                this.height = height;
+                this.grid = Array(height).fill(0).map(() => Array(width).fill(1));
+            }
+
+            generate() {
+                const stack = [];
+                const startX = 1;
+                const startY = 1;
+                this.grid[startY][startX] = 0;
+                stack.push([startX, startY]);
+
+                const dirs = [[0, -2], [0, 2], [-2, 0], [2, 0]];
+                while (stack.length > 0) {
+                    const [cx, cy] = stack[stack.length - 1];
+                    const neighbors = [];
+                    for (const [dx, dy] of dirs) {
+                        const nx = cx + dx;
+                        const ny = cy + dy;
+                        if (nx > 0 && nx < this.width - 1 && ny > 0 && ny < this.height - 1) {
+                            if (this.grid[ny][nx] === 1) neighbors.push([nx, ny, cx + dx / 2, cy + dy / 2]);
+                        }
+                    }
+                    if (neighbors.length > 0) {
+                        const [nx, ny, wallX, wallY] = neighbors[Math.floor(Math.random() * neighbors.length)];
+                        this.grid[wallY][wallX] = 0;
+                        this.grid[ny][nx] = 0;
+                        stack.push([nx, ny]);
+                    } else {
+                        stack.pop();
+                    }
+                }
+
+                for (let y = 2; y < this.height - 2; y++) {
+                    for (let x = 2; x < this.width - 2; x++) {
+                        if (this.grid[y][x] === 1 && Math.random() < 0.35) {
+                            this.grid[y][x] = 0;
+                        }
+                    }
+                }
+
+                this.grid[1][1] = 0; this.grid[1][2] = 0; this.grid[2][1] = 0;
+                const exitX = this.width - 2;
+                const exitY = this.height - 2;
+                this.grid[exitY][exitX] = 0;
+                this.grid[exitY][exitX - 1] = 0;
+                this.grid[exitY - 1][exitX] = 0;
+
+                return { grid: this.grid, startX: 1, startY: 1, exitX: exitX, exitY: exitY };
+            }
+        }
+
+        /* ==========================================================================
+           4. 2배속 엔티티 & 끼임 방지 슬라이딩 물리 AI
+           ========================================================================== */
+        class NightmareEntity {
+            constructor(type, name, x, z, audio) {
+                this.type = type;
+                this.name = name;
+                this.audio = audio;
+                this.mesh = new THREE.Group();
+                this.mesh.position.set(x, 0, z);
+
+                this.speed = (type === 'chicken') ? 13.4 : (type === 'thisman' ? 9.0 : 10.4);
+                this.hitboxRadius = (type === 'chicken') ? 0.22 : (type === 'thisman' ? 0.5 : 0.65);
+                this.animTime = 0;
+                this.currentVelocity = new THREE.Vector3();
+
+                this.build50SubpartModel();
+            }
+
+            build50SubpartModel() {
+                if (this.type === 'thisman') {
+                    const suitMat = new THREE.MeshLambertMaterial({ color: 0x111116 });
+                    const shirtMat = new THREE.MeshBasicMaterial({ color: 0xdddddd });
+                    const tieMat = new THREE.MeshBasicMaterial({ color: 0x880000 });
+                    const goldMat = new THREE.MeshBasicMaterial({ color: 0xd4af37 });
+
+                    const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.45, 0.55), suitMat);
+                    body.position.y = 1.6;
+                    this.mesh.add(body);
+
+                    const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.04), suitMat);
+                    lapelL.position.set(-0.2, 1.7, 0.29);
+                    lapelL.rotation.z = 0.2;
+                    const lapelR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.04), suitMat);
+                    lapelR.position.set(0.2, 1.7, 0.29);
+                    lapelR.rotation.z = -0.2;
+                    this.mesh.add(lapelL); this.mesh.add(lapelR);
+
+                    const shirt = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.8), shirtMat);
+                    shirt.position.set(0, 1.7, 0.28);
+                    this.mesh.add(shirt);
+
+                    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.03), tieMat);
+                    tie.position.set(0, 1.62, 0.31);
+                    this.mesh.add(tie);
+
+                    const headGeo = new THREE.BoxGeometry(0.9, 1.0, 0.8);
+                    const faceTexData = TextureFactory.getThisManOfficialTexture();
+                    const headMats = [
+                        new THREE.MeshLambertMaterial({ color: 0x222222 }),
+                        new THREE.MeshLambertMaterial({ color: 0x222222 }),
+                        new THREE.MeshLambertMaterial({ color: 0x1a1a1a }),
+                        new THREE.MeshLambertMaterial({ color: 0x111111 }),
+                        new THREE.MeshBasicMaterial({ map: faceTexData.officialTexture }),
+                        new THREE.MeshLambertMaterial({ color: 0x1a1a1a })
+                    ];
+                    this.head = new THREE.Mesh(headGeo, headMats);
+                    this.head.position.y = 2.75;
+                    this.mesh.add(this.head);
+
+                    this.legs = [
+                        new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.0, 0.35), suitMat),
+                        new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.0, 0.35), suitMat)
+                    ];
+                    this.legs[0].position.set(-0.22, 0.5, 0);
+                    this.legs[1].position.set(0.22, 0.5, 0);
+                    this.legs.forEach(l => this.mesh.add(l));
+
+                    const eyeGlow = new THREE.PointLight(0xff1111, 2.2, 5);
+                    eyeGlow.position.set(0, 2.75, 0.5);
+                    this.mesh.add(eyeGlow);
+
+                } else if (this.type === 'chicken') {
+                    const featherMat = new THREE.MeshLambertMaterial({ color: 0xcdb980 });
+                    const bloodMat = new THREE.MeshLambertMaterial({ color: 0x990000 });
+                    const beakMat = new THREE.MeshLambertMaterial({ color: 0xcc3300 });
+
+                    const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 10), featherMat);
+                    body.position.y = 1.0;
+                    body.scale.set(0.85, 1.0, 1.35);
+                    this.mesh.add(body);
+
+                    this.head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), featherMat);
+                    this.head.position.set(0, 1.65, 0.65);
+                    this.mesh.add(this.head);
+
+                    for (let c = 0; c < 5; c++) {
+                        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.35 - c * 0.04, 0.15), bloodMat);
+                        comb.position.set(0, 2.05 - c * 0.04, 0.45 + c * 0.12);
+                        this.mesh.add(comb);
+                    }
+
+                    this.beak = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 5), beakMat);
+                    this.beak.rotation.x = Math.PI / 2 + 0.1;
+                    this.beak.position.set(0, 1.6, 1.18);
+                    this.mesh.add(this.beak);
+
+                    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1100 });
+                    for (let s of [-0.35, 0.35]) {
+                        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.09, 5, 5), eyeMat);
+                        eye.position.set(s, 1.7, 0.75);
+                        this.mesh.add(eye);
+                    }
+
+                    this.leftWing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 1.0), featherMat);
+                    this.rightWing = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 1.0), featherMat);
+                    this.leftWing.position.set(-0.8, 1.0, 0);
+                    this.rightWing.position.set(0.8, 1.0, 0);
+                    this.mesh.add(this.leftWing);
+                    this.mesh.add(this.rightWing);
+
+                    const legMat = new THREE.MeshLambertMaterial({ color: 0x997733 });
+                    for (let s of [-0.3, 0.3]) {
+                        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.7, 5), legMat);
+                        leg.position.set(s, 0.35, 0);
+                        this.mesh.add(leg);
+                    }
+
+                    const chickenGlow = new THREE.PointLight(0xff5500, 2.2, 4.5);
+                    chickenGlow.position.set(0, 1.6, 0.8);
+                    this.mesh.add(chickenGlow);
+
+                } else if (this.type === 'horse') {
+                    const boneMat = new THREE.MeshLambertMaterial({ color: 0x3d2b20 });
+                    const teethMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+                    const body = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 2.5), boneMat);
+                    body.position.y = 1.85;
+                    this.mesh.add(body);
+
+                    for (let n = 0; n < 4; n++) {
+                        const neck = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.5), boneMat);
+                        neck.position.set(0, 2.2 + n * 0.35, 0.8 + n * 0.25);
+                        this.mesh.add(neck);
+                    }
+
+                    this.head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.78, 1.25), boneMat);
+                    this.head.position.set(0, 3.5, 1.85);
+                    this.mesh.add(this.head);
+
+                    for (let t = 0; t < 6; t++) {
+                        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.15, 4), teethMat);
+                        tooth.rotation.x = Math.PI;
+                        tooth.position.set(-0.25 + t * 0.1, 3.25, 2.2);
+                        this.mesh.add(tooth);
+                    }
+
+                    this.legs = [];
+                    const legOffsets = [[-0.45, 0.75, -1.0], [0.45, 0.75, -1.0], [-0.45, 0.75, 1.0], [0.45, 0.75, 1.0]];
+                    for (let i = 0; i < 4; i++) {
+                        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.5, 5), boneMat);
+                        leg.position.set(...legOffsets[i]);
+                        this.mesh.add(leg);
+                        this.legs.push(leg);
+                    }
+
+                    const horseGlow = new THREE.PointLight(0xaa22ff, 2.5, 5.5);
+                    horseGlow.position.set(0, 3.2, 1.5);
+                    this.mesh.add(horseGlow);
+                }
+            }
+
+            update(delta, playerPos, mazeGrid, cellSize, obstacles) {
+                this.animTime += delta * 14;
+                const ex = this.mesh.position.x;
+                const ez = this.mesh.position.z;
+                const distToPlayer = Math.hypot(playerPos.x - ex, playerPos.z - ez);
+
+                if (this.type === 'chicken') {
+                    if (this.leftWing && this.rightWing) {
+                        this.leftWing.rotation.z = Math.sin(this.animTime * 3.5) * 0.7;
+                        this.rightWing.rotation.z = -Math.sin(this.animTime * 3.5) * 0.7;
+                    }
+                } else if (this.type === 'horse' && this.legs) {
+                    for (let i = 0; i < 4; i++) {
+                        const phase = (i % 2 === 0) ? 1 : -1;
+                        this.legs[i].rotation.x = Math.sin(this.animTime * 2.2 + (i > 1 ? Math.PI : 0)) * 0.6 * phase;
+                    }
+                } else if (this.type === 'thisman' && this.legs) {
+                    this.legs[0].rotation.x = Math.sin(this.animTime * 1.6) * 0.45;
+                    this.legs[1].rotation.x = -Math.sin(this.animTime * 1.6) * 0.45;
+                }
+
+                const gridX = Math.floor((ex + cellSize / 2) / cellSize);
+                const gridZ = Math.floor((ez + cellSize / 2) / cellSize);
+                const targetGridX = Math.floor((playerPos.x + cellSize / 2) / cellSize);
+                const targetGridZ = Math.floor((playerPos.z + cellSize / 2) / cellSize);
+
+                let desiredDir = new THREE.Vector3(playerPos.x - ex, 0, playerPos.z - ez);
+
+                if (distToPlayer > 3.0) {
+                    const nextStep = this.findNextStepBFS(gridX, gridZ, targetGridX, targetGridZ, mazeGrid);
+                    if (nextStep) {
+                        desiredDir.set(nextStep.x * cellSize - ex, 0, nextStep.z * cellSize - ez);
+                    }
+                }
+
+                if (desiredDir.lengthSq() > 0.001) {
+                    desiredDir.normalize();
+
+                    const turnRate = (this.type === 'chicken') ? 5.5 : (this.type === 'thisman' ? 4.2 : 3.5);
+                    this.currentVelocity.lerp(desiredDir, turnRate * delta);
+                    this.currentVelocity.normalize();
+
+                    const curSpeed = (this.type === 'horse' && distToPlayer < 16) ? this.speed * 1.4 : this.speed;
+
+                    let moveX = this.currentVelocity.x * curSpeed * delta;
+                    let moveZ = this.currentVelocity.z * curSpeed * delta;
+                    const r = 0.4;
+
+                    // 장애물 끼임 방지 물리 (Continuous Sliding & Unstuck)
+                    if (obstacles && obstacles.length > 0) {
+                        for (const obs of obstacles) {
+                            const halfW = obs.width / 2 + r;
+                            const halfD = obs.depth / 2 + r;
+                            const dx = ex - obs.x;
+                            const dz = ez - obs.z;
+
+                            if (Math.abs(dx) < halfW && Math.abs(dz) < halfD) {
+                                const overlapX = halfW - Math.abs(dx);
+                                const overlapZ = halfD - Math.abs(dz);
+                                if (overlapX < overlapZ) {
+                                    this.mesh.position.x += Math.sign(dx) * overlapX * 1.1;
+                                    moveX = 0;
+                                    moveZ += Math.sign(dz || 1) * curSpeed * delta * 0.9;
+                                } else {
+                                    this.mesh.position.z += Math.sign(dz) * overlapZ * 1.1;
+                                    moveZ = 0;
+                                    moveX += Math.sign(dx || 1) * curSpeed * delta * 0.9;
+                                }
+                            }
+                        }
+                    }
+
+                    let nextX = this.mesh.position.x + moveX;
+                    let nextZ = this.mesh.position.z + moveZ;
+
+                    const checkGX = Math.floor((nextX + (moveX > 0 ? r : -r) + cellSize / 2) / cellSize);
+                    const checkGZ = Math.floor((nextZ + (moveZ > 0 ? r : -r) + cellSize / 2) / cellSize);
+
+                    let canMoveX = mazeGrid[gridZ] && mazeGrid[gridZ][checkGX] === 0;
+                    let canMoveZ = mazeGrid[checkGZ] && mazeGrid[checkGZ][gridX] === 0;
+
+                    if (canMoveX) this.mesh.position.x = nextX;
+                    if (canMoveZ) this.mesh.position.z = nextZ;
+
+                    this.mesh.lookAt(new THREE.Vector3(playerPos.x, this.mesh.position.y, playerPos.z));
+                }
+
+                return distToPlayer;
+            }
+
+            findNextStepBFS(startX, startZ, targetX, targetZ, grid) {
+                const h = grid.length;
+                const w = grid[0].length;
+                if (startX === targetX && startZ === targetZ) return null;
+                if (startX < 0 || startX >= w || startZ < 0 || startZ >= h) return null;
+                if (targetX < 0 || targetX >= w || targetZ < 0 || targetZ >= h) return null;
+
+                const queue = [[startX, startZ]];
+                const visited = Array(h).fill(0).map(() => Array(w).fill(false));
+                const parent = Array(h).fill(0).map(() => Array(w).fill(null));
+
+                visited[startZ][startX] = true;
+                const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+                let found = false;
+
+                while (queue.length > 0) {
+                    const [cx, cz] = queue.shift();
+                    if (cx === targetX && cz === targetZ) {
+                        found = true;
+                        break;
+                    }
+                    for (const [dx, dz] of dirs) {
+                        const nx = cx + dx;
+                        const nz = cz + dz;
+                        if (nx >= 0 && nx < w && nz >= 0 && nz < h) {
+                            if (grid[nz][nx] === 0 && !visited[nz][nx]) {
+                                visited[nz][nx] = true;
+                                parent[nz][nx] = [cx, cz];
+                                queue.push([nx, nz]);
+                            }
+                        }
+                    }
+                }
+
+                if (!found) return null;
+                let curr = [targetX, targetZ];
+                let prev = null;
+                while (curr && !(curr[0] === startX && curr[1] === startZ)) {
+                    prev = curr;
+                    curr = parent[curr[1]][curr[0]];
+                }
+                return prev ? { x: prev[0], z: prev[1] } : null;
+            }
+        }
+
+        /* ==========================================================================
+           5. 메인 게임 엔진 (InstancedMesh 0.01초 초고속 빌드 & 완벽 클릭 진입)
+           ========================================================================== */
+        class BackroomsUltimateGame {
+            constructor() {
+                this.canvas = document.getElementById('game-canvas');
+                this.audio = new BackroomsMasterAudio();
+
+                this.timeCodeEl = document.getElementById('time-code');
+                this.dangerAlert = document.getElementById('danger-alert');
+                this.crouchIndicator = document.getElementById('crouch-indicator');
+                this.ecgCanvas = document.getElementById('ecg-canvas');
+                this.ecgBpmText = document.getElementById('ecg-bpm');
+                this.glitchOverlay = document.getElementById('glitch-overlay');
+                this.bloodOverlay = document.getElementById('blood-overlay');
+                this.thismanJumpscareOverlay = document.getElementById('thisman-jumpscare-overlay');
+                this.staticNoiseOverlay = document.getElementById('static-noise-overlay');
+                this.micLevelEl = document.getElementById('mic-level');
+
+                this.startModal = document.getElementById('start-modal');
+                this.gameoverModal = document.getElementById('gameover-modal');
+                this.victoryModal = document.getElementById('victory-modal');
+
+                this.cellSize = 6.5;
+                this.wallHeight = 4.2;
+                this.mazeWidth = 65;
+                this.mazeHeight = 65;
+
+                this.gameState = 'START';
+                this.gameTime = 0;
+                this.currentBPM = 75;
+                this.ecgPoints = [];
+                this.ecgTimer = 0;
+
+                this.player = {
+                    pos: new THREE.Vector3(6.5, 1.8, 6.5),
+                    vel: new THREE.Vector3(),
+                    jumpMomentum: 1.0,
+                    targetEyeY: 1.8,
+                    currentEyeY: 1.8,
+                    pitch: 0,
+                    yaw: 0,
+                    isSprinting: false,
+                    isCrouching: false,
+                    isGrounded: true,
+                    walkSpeed: 5.2,
+                    sprintSpeed: 9.6,
+                    crouchSpeed: 2.8,
+                    jumpForce: 7.6,
+                    stepTimer: 0,
+                    flashlightOn: true
+                };
+
+                this.keys = {};
+                this.entities = [];
+                this.obstacles = [];
+
+                this.initThree();
+                this.initECG();
+                this.initThisManOverlay();
+                this.bindEvents();
+            }
+
+            initThisManOverlay() {
+                const officialUrl = "https://upload.wikimedia.org/wikipedia/en/e/e1/This_Man_composite_sketch.jpg";
+                this.thismanJumpscareOverlay.style.backgroundImage = `url('${officialUrl}'), url('${TextureFactory.createThisManPortraitCanvas().toDataURL()}')`;
+            }
+
+            initThree() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x18140a);
+                this.scene.fog = new THREE.FogExp2(0x28200d, 0.015);
+
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 140);
+                this.camera.position.copy(this.player.pos);
+
+                this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.25;
+
+                this.flashlight = new THREE.SpotLight(0xfffae6, 3.2, 40, Math.PI / 4.5, 0.35, 1.2);
+                this.flashlightTarget = new THREE.Object3D();
+                this.scene.add(this.flashlightTarget);
+                this.flashlight.target = this.flashlightTarget;
+                this.camera.add(this.flashlight);
+                this.scene.add(this.camera);
+
+                this.ambientLight = new THREE.AmbientLight(0x8a7a44, 1.1);
+                this.scene.add(this.ambientLight);
+
+                this.buildWorld();
+            }
+
+            // InstancedMesh를 도입하여 4,000개 벽을 0.01초 만에 렌더링 (메인스레드 프리징 완벽 해결)
+            buildWorld() {
+                while (this.scene.children.length > 0) {
+                    this.scene.remove(this.scene.children[0]);
+                }
+                this.scene.add(this.camera);
+                this.scene.add(this.ambientLight);
+                this.scene.add(this.flashlightTarget);
+
+                this.entities = [];
+                this.obstacles = [];
+
+                const mazeGen = new BackroomsMazeSystem(this.mazeWidth, this.mazeHeight);
+                const mazeData = mazeGen.generate();
+                this.mazeGrid = mazeData.grid;
+
+                const wallTex = TextureFactory.createWallpaperTexture();
+                const carpetTex = TextureFactory.createCarpetTexture();
+                const ceilingTex = TextureFactory.createCeilingTexture();
+                const exitTex = TextureFactory.createExitDoorTexture();
+
+                const worldW = this.mazeWidth * this.cellSize;
+                const worldH = this.mazeHeight * this.cellSize;
+
+                const floorGeo = new THREE.PlaneGeometry(worldW, worldH);
+                const floor = new THREE.Mesh(floorGeo, new THREE.MeshLambertMaterial({ map: carpetTex }));
+                floor.rotation.x = -Math.PI / 2;
+                floor.position.set(worldW / 2 - this.cellSize / 2, 0, worldH / 2 - this.cellSize / 2);
+                this.scene.add(floor);
+
+                const ceiling = new THREE.Mesh(floorGeo, new THREE.MeshLambertMaterial({ map: ceilingTex }));
+                ceiling.rotation.x = Math.PI / 2;
+                ceiling.position.set(worldW / 2 - this.cellSize / 2, this.wallHeight, worldH / 2 - this.cellSize / 2);
+                this.scene.add(ceiling);
+
+                // 벽 InstancedMesh 생성
+                let wallCount = 0;
+                for (let y = 0; y < this.mazeHeight; y++) {
+                    for (let x = 0; x < this.mazeWidth; x++) {
+                        if (this.mazeGrid[y][x] === 1) wallCount++;
+                    }
+                }
+
+                const wallGeo = new THREE.BoxGeometry(this.cellSize, this.wallHeight, this.cellSize);
+                const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
+                const wallInstanced = new THREE.InstancedMesh(wallGeo, wallMat, wallCount);
+
+                const baseGeo = new THREE.BoxGeometry(this.cellSize + 0.05, 0.2, this.cellSize + 0.05);
+                const baseMat = new THREE.MeshLambertMaterial({ color: 0x4a3d24 });
+                const baseInstanced = new THREE.InstancedMesh(baseGeo, baseMat, wallCount);
+
+                const dummy = new THREE.Object3D();
+                let idx = 0;
+
+                for (let y = 0; y < this.mazeHeight; y++) {
+                    for (let x = 0; x < this.mazeWidth; x++) {
+                        if (this.mazeGrid[y][x] === 1) {
+                            dummy.position.set(x * this.cellSize, this.wallHeight / 2, y * this.cellSize);
+                            dummy.updateMatrix();
+                            wallInstanced.setMatrixAt(idx, dummy.matrix);
+
+                            dummy.position.set(x * this.cellSize, 0.1, y * this.cellSize);
+                            dummy.updateMatrix();
+                            baseInstanced.setMatrixAt(idx, dummy.matrix);
+
+                            idx++;
+                        } else {
+                            const distStart = Math.hypot(x - 1, y - 1);
+                            const distExit = Math.hypot(x - (this.mazeWidth - 2), y - (this.mazeHeight - 2));
+                            if (distStart > 4 && distExit > 4 && Math.random() < 0.12) {
+                                this.spawnDetailedObstacle(x, y);
+                            }
+                        }
+                    }
+                }
+
+                wallInstanced.instanceMatrix.needsUpdate = true;
+                baseInstanced.instanceMatrix.needsUpdate = true;
+                this.scene.add(wallInstanced);
+                this.scene.add(baseInstanced);
+
+                // 비상 탈출구
+                const exitX = mazeData.exitX * this.cellSize;
+                const exitZ = mazeData.exitY * this.cellSize;
+                this.exitPos = new THREE.Vector3(exitX, 0, exitZ);
+
+                const exitDoor = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.4, 3.6, 0.3),
+                    new THREE.MeshLambertMaterial({ map: exitTex, emissive: 0x004411 })
+                );
+                exitDoor.position.set(exitX, 1.8, exitZ);
+                this.scene.add(exitDoor);
+
+                const exitLight = new THREE.PointLight(0x00ff66, 3.5, 15);
+                exitLight.position.set(exitX, 2.2, exitZ - 0.6);
+                this.scene.add(exitLight);
+
+                this.player.pos.set(mazeData.startX * this.cellSize, 1.8, mazeData.startY * this.cellSize);
+                this.player.vel.set(0, 0, 0);
+
+                const spawnThisMan = this.findOpenCellFarFrom(this.player.pos, 25);
+                const spawnChicken = this.findOpenCellFarFrom(this.player.pos, 35);
+                const spawnHorse   = this.findOpenCellFarFrom(this.player.pos, 45);
+
+                const thisMan = new NightmareEntity('thisman', '디스맨 (This Man)', spawnThisMan.x, spawnThisMan.z, this.audio);
+                const chicken = new NightmareEntity('chicken', '괴기한 닭 (Chicken)', spawnChicken.x, spawnChicken.z, this.audio);
+                const horse   = new NightmareEntity('horse', '악몽의 말 (Horse)', spawnHorse.x, spawnHorse.z, this.audio);
+
+                this.entities = [thisMan, chicken, horse];
+                this.entities.forEach(e => this.scene.add(e.mesh));
+            }
+
+            spawnDetailedObstacle(gx, gz) {
+                const isLow = Math.random() < 0.5;
+                const wx = gx * this.cellSize;
+                const wz = gz * this.cellSize;
+
+                if (isLow) {
+                    const obsGroup = new THREE.Group();
+                    obsGroup.position.set(wx, 0, wz);
+
+                    const stripeTex = TextureFactory.createCautionStripeTexture();
+                    const mainBar = new THREE.Mesh(
+                        new THREE.BoxGeometry(3.6, 0.45, 0.25),
+                        new THREE.MeshLambertMaterial({ map: stripeTex })
+                    );
+                    mainBar.position.y = 0.7;
+                    obsGroup.add(mainBar);
+
+                    const pipeMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
+                    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.8, 6), pipeMat);
+                    pipe.rotation.z = Math.PI / 2;
+                    pipe.position.y = 0.95;
+                    obsGroup.add(pipe);
+
+                    for (let s of [-1.5, 1.5]) {
+                        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.8, 0.6), new THREE.MeshLambertMaterial({ color: 0x333333 }));
+                        leg.position.set(s, 0.4, 0);
+                        obsGroup.add(leg);
+                    }
+
+                    this.scene.add(obsGroup);
+                    this.obstacles.push({ type: 'LOW', x: wx, z: wz, minY: 0, maxY: 1.0, width: 3.6, depth: 0.7 });
+
+                } else {
+                    const obsGroup = new THREE.Group();
+                    obsGroup.position.set(wx, 0, wz);
+
+                    const shutterTex = TextureFactory.createShutterTexture();
+                    const shutter = new THREE.Mesh(
+                        new THREE.BoxGeometry(3.8, 2.8, 0.15),
+                        new THREE.MeshLambertMaterial({ map: shutterTex })
+                    );
+                    shutter.position.y = 2.8;
+                    obsGroup.add(shutter);
+
+                    const cableMat = new THREE.MeshLambertMaterial({ color: 0x151515 });
+                    for (let c = -1; c <= 1; c++) {
+                        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.8, 4), cableMat);
+                        cable.rotation.z = Math.PI / 2 + c * 0.08;
+                        cable.position.set(0, 1.25 + c * 0.12, c * 0.15);
+                        obsGroup.add(cable);
+                    }
+
+                    this.scene.add(obsGroup);
+                    this.obstacles.push({ type: 'HIGH', x: wx, z: wz, minY: 1.15, maxY: 4.2, width: 3.8, depth: 0.6 });
+                }
+            }
+
+            findOpenCellFarFrom(targetPos, minDistance) {
+                const openCells = [];
+                for (let y = 1; y < this.mazeHeight - 1; y++) {
+                    for (let x = 1; x < this.mazeWidth - 1; x++) {
+                        if (this.mazeGrid[y][x] === 0) {
+                            const wx = x * this.cellSize;
+                            const wz = y * this.cellSize;
+                            const d = Math.hypot(wx - targetPos.x, wz - targetPos.z);
+                            if (d >= minDistance) openCells.push({ x: wx, z: wz });
+                        }
+                    }
+                }
+                return openCells.length > 0 ? 
+                    openCells[Math.floor(Math.random() * openCells.length)] : 
+                    { x: (this.mazeWidth - 2) * this.cellSize, z: (this.mazeHeight - 2) * this.cellSize };
+            }
+
+            initECG() {
+                for (let x = 0; x < 140; x++) this.ecgPoints.push(16);
+            }
+
+            updateECG(delta, bpm) {
+                this.ecgTimer += delta * (bpm / 60) * 4;
+                const ctx = this.ecgCanvas.getContext('2d');
+                ctx.fillStyle = '#080805';
+                ctx.fillRect(0, 0, 140, 32);
+
+                let val = 16;
+                const cycle = this.ecgTimer % 4;
+                if (cycle > 0.8 && cycle < 1.0) val = 12;
+                else if (cycle > 1.1 && cycle < 1.2) val = 20;
+                else if (cycle >= 1.2 && cycle < 1.35) val = 4;
+                else if (cycle >= 1.35 && cycle < 1.45) val = 26;
+                else if (cycle > 1.7 && cycle < 2.1) val = 10;
+
+                this.ecgPoints.shift();
+                this.ecgPoints.push(val + (Math.random() - 0.5) * 2);
+
+                ctx.strokeStyle = bpm > 110 ? '#ff3333' : '#44ff44';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let x = 0; x < this.ecgPoints.length; x++) {
+                    if (x === 0) ctx.moveTo(x, this.ecgPoints[x]);
+                    else ctx.lineTo(x, this.ecgPoints[x]);
+                }
+                ctx.stroke();
+
+                this.ecgBpmText.innerText = `HR: ${Math.round(bpm)} BPM`;
+                if (bpm > 115) this.ecgBpmText.classList.add('panic');
+                else this.ecgBpmText.classList.remove('panic');
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    if (e.code === 'KeyF' && this.gameState === 'PLAYING') {
+                        this.player.flashlightOn = !this.player.flashlightOn;
+                        this.flashlight.intensity = this.player.flashlightOn ? 3.2 : 0;
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                });
+
+                this.canvas.addEventListener('click', () => {
+                    if (this.gameState === 'PLAYING') {
+                        this.canvas.requestPointerLock?.();
+                    }
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (document.pointerLockElement === this.canvas && this.gameState === 'PLAYING') {
+                        const sens = 0.0022;
+                        this.player.yaw -= e.movementX * sens;
+                        this.player.pitch -= e.movementY * sens;
+                        this.player.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, this.player.pitch));
+                    }
+                });
+            }
+
+            start() {
+                this.startModal.classList.add('hidden');
+                this.gameoverModal.classList.add('hidden');
+                this.victoryModal.classList.add('hidden');
+                this.thismanJumpscareOverlay.style.opacity = '0';
+                this.staticNoiseOverlay.style.opacity = '0';
+                this.bloodOverlay.style.opacity = '0';
+                this.gameState = 'PLAYING';
+                this.gameTime = 0;
+
+                try {
+                    this.canvas.requestPointerLock?.();
+                } catch (e) {}
+            }
+
+            restart() {
+                this.buildWorld();
+                this.start();
+            }
+
+            triggerEntityDeath(killer) {
+                this.gameState = 'DYING';
+                document.exitPointerLock?.();
+
+                if (killer.type === 'thisman') {
+                    this.audio.playThisManStareSound();
+                    this.thismanJumpscareOverlay.style.opacity = '1';
+                    this.bloodOverlay.style.opacity = '0.3';
+
+                    setTimeout(() => {
+                        this.audio.playThisManScreamAndStaticBurst();
+                        this.staticNoiseOverlay.style.opacity = '0.95';
+                        this.thismanJumpscareOverlay.style.opacity = '0';
+
+                        setTimeout(() => {
+                            this.staticNoiseOverlay.style.opacity = '0.15';
+                            this.showGameOverModal(`당신은 <b>디스맨</b>과 눈이 마주친 채 영원한 비명과 함께 꿈속에 갇혔습니다...`);
+                        }, 1200);
+                    }, 3000);
+
+                } else if (killer.type === 'horse') {
+                    this.audio.playHorseJumpscareSound();
+                    const startTime = performance.now();
+
+                    const cutscene = () => {
+                        const elapsed = (performance.now() - startTime) / 1000;
+                        const shakeX = (Math.random() - 0.5) * 0.35;
+                        const shakeY = (Math.random() - 0.5) * 0.35;
+
+                        const headTarget = killer.mesh.position.clone().add(new THREE.Vector3(0, 3.4, 1.2));
+                        this.camera.position.lerp(headTarget, 0.15);
+                        this.camera.position.x += shakeX;
+                        this.camera.position.y += shakeY;
+                        this.camera.lookAt(killer.mesh.position.clone().add(new THREE.Vector3(0, 3.5, 1.85)));
+
+                        if (killer.head) {
+                            killer.head.rotation.x = Math.sin(elapsed * 50) * 0.25;
+                        }
+
+                        this.bloodOverlay.style.opacity = `${Math.min(1.0, elapsed * 2.5)}`;
+                        this.glitchOverlay.style.opacity = `${0.6 + Math.random() * 0.4}`;
+                        this.renderer.render(this.scene, this.camera);
+
+                        if (elapsed < 2.0) {
+                            requestAnimationFrame(cutscene);
+                        } else {
+                            this.showGameOverModal(`당신은 <b>악몽의 말</b>의 거대한 턱에 뼈와 살이 완전히 으스러졌습니다...`);
+                        }
+                    };
+                    cutscene();
+
+                } else {
+                    this.audio.playHumanScream(820);
+                    this.audio.playUltraRealisticBoneAndFleshDestruction();
+                    const startTime = performance.now();
+
+                    const cutscene = () => {
+                        const elapsed = (performance.now() - startTime) / 1000;
+                        const shakeX = (Math.random() - 0.5) * 0.28;
+                        const shakeY = (Math.random() - 0.5) * 0.28;
+                        this.camera.position.x = this.player.pos.x + shakeX;
+                        this.camera.position.y = this.player.pos.y + shakeY;
+
+                        this.camera.lookAt(killer.mesh.position.clone().add(new THREE.Vector3(0, 1.6, 0)));
+
+                        if (killer.beak) {
+                            killer.beak.scale.set(2.4, 2.4, 3.0);
+                            killer.head.position.z = 0.8 + Math.sin(elapsed * 45) * 0.45;
+                        }
+
+                        this.bloodOverlay.style.opacity = `${Math.min(1.0, elapsed * 2.2)}`;
+                        this.glitchOverlay.style.opacity = `${0.5 + Math.random() * 0.5}`;
+                        this.renderer.render(this.scene, this.camera);
+
+                        if (elapsed < 2.0) {
+                            requestAnimationFrame(cutscene);
+                        } else {
+                            this.showGameOverModal(`당신은 <b>괴기한 닭</b>에게 뼈와 살이 완전히 뜯겨나가며 먹혀버렸습니다...`);
+                        }
+                    };
+                    cutscene();
+                }
+            }
+
+            showGameOverModal(desc) {
+                this.gameState = 'GAMEOVER';
+                document.getElementById('death-msg').innerHTML = desc;
+                document.getElementById('death-time').innerText = `생존 기록: ${this.formatTimeCode(this.gameTime)}`;
+                this.gameoverModal.classList.remove('hidden');
+            }
+
+            triggerVictory() {
+                this.gameState = 'VICTORY';
+                document.exitPointerLock?.();
+                this.audio.playVictorySound();
+                document.getElementById('win-time').innerText = `탈출 성공 시간: ${this.formatTimeCode(this.gameTime)}`;
+                this.victoryModal.classList.remove('hidden');
+            }
+
+            formatTimeCode(sec) {
+                const m = Math.floor(sec / 60).toString().padStart(2, '0');
+                const s = Math.floor(sec % 60).toString().padStart(2, '0');
+                const ms = Math.floor((sec % 1) * 100).toString().padStart(2, '0');
+                return `${m}:${s}:${ms}`;
+            }
+
+            update(delta) {
+                if (this.gameState !== 'PLAYING') return;
+
+                this.gameTime += delta;
+                this.timeCodeEl.innerText = this.formatTimeCode(this.gameTime);
+
+                this.player.isCrouching = (this.keys['ControlLeft'] || this.keys['ControlRight']) === true;
+                if (this.player.isCrouching) {
+                    this.crouchIndicator.classList.add('active');
+                    this.player.targetEyeY = 0.85;
+                } else {
+                    this.crouchIndicator.classList.remove('active');
+                    this.player.targetEyeY = 1.8;
+                }
+
+                this.player.currentEyeY += (this.player.targetEyeY - this.player.currentEyeY) * 14 * delta;
+
+                const moveFwd = (this.keys['KeyW'] || this.keys['ArrowUp']) ? 1 : (this.keys['KeyS'] || this.keys['ArrowDown']) ? -1 : 0;
+                const moveSide = (this.keys['KeyD'] || this.keys['ArrowRight']) ? 1 : (this.keys['KeyA'] || this.keys['ArrowLeft']) ? -1 : 0;
+                const isMoving = moveFwd !== 0 || moveSide !== 0;
+
+                this.player.isSprinting = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) && isMoving && !this.player.isCrouching;
+
+                if (this.keys['Space'] && this.player.isGrounded && !this.player.isCrouching) {
+                    const isLongJump = this.player.isSprinting;
+                    this.player.vel.y = isLongJump ? 8.2 : this.player.jumpForce;
+                    this.player.jumpMomentum = isLongJump ? 1.4 : 1.0;
+                    this.player.isGrounded = false;
+                    this.audio.playJump(isLongJump);
+                }
+
+                this.player.vel.y -= 24 * delta;
+                this.player.pos.y += this.player.vel.y * delta;
+
+                if (this.player.pos.y <= this.player.currentEyeY) {
+                    this.player.pos.y = this.player.currentEyeY;
+                    this.player.vel.y = 0;
+                    this.player.isGrounded = true;
+                    this.player.jumpMomentum = 1.0;
+                }
+
+                let currentMoveSpeed = this.player.walkSpeed;
+                if (this.player.isSprinting) currentMoveSpeed = this.player.sprintSpeed;
+                else if (this.player.isCrouching) currentMoveSpeed = this.player.crouchSpeed;
+
+                if (!this.player.isGrounded) currentMoveSpeed *= this.player.jumpMomentum;
+
+                const fwdVec = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw));
+                const rightVec = new THREE.Vector3(Math.cos(this.player.yaw), 0, -Math.sin(this.player.yaw));
+
+                const moveDir = new THREE.Vector3();
+                moveDir.addScaledVector(fwdVec, moveFwd);
+                moveDir.addScaledVector(rightVec, moveSide);
+
+                if (moveDir.lengthSq() > 0.001) {
+                    moveDir.normalize();
+
+                    const newX = this.player.pos.x + moveDir.x * currentMoveSpeed * delta;
+                    const newZ = this.player.pos.z + moveDir.z * currentMoveSpeed * delta;
+                    const pR = 0.45;
+
+                    const testGX = Math.floor((newX + (moveDir.x > 0 ? pR : -pR) + this.cellSize / 2) / this.cellSize);
+                    const curGZ = Math.floor((this.player.pos.z + this.cellSize / 2) / this.cellSize);
+                    let canMoveX = this.mazeGrid[curGZ] && this.mazeGrid[curGZ][testGX] === 0;
+
+                    const curGX = Math.floor((this.player.pos.x + this.cellSize / 2) / this.cellSize);
+                    const testGZ = Math.floor((newZ + (moveDir.z > 0 ? pR : -pR) + this.cellSize / 2) / this.cellSize);
+                    let canMoveZ = this.mazeGrid[testGZ] && this.mazeGrid[testGZ][curGX] === 0;
+
+                    for (const obs of this.obstacles) {
+                        const playerHeadY = this.player.pos.y;
+                        const playerFeetY = this.player.pos.y - this.player.currentEyeY;
+
+                        if (Math.abs(newX - obs.x) < (obs.width / 2 + pR) && Math.abs(this.player.pos.z - obs.z) < (obs.depth / 2 + pR)) {
+                            if (obs.type === 'LOW' && playerFeetY < obs.maxY) canMoveX = false;
+                            else if (obs.type === 'HIGH' && playerHeadY > obs.minY) canMoveX = false;
+                        }
+                        if (Math.abs(this.player.pos.x - obs.x) < (obs.width / 2 + pR) && Math.abs(newZ - obs.z) < (obs.depth / 2 + pR)) {
+                            if (obs.type === 'LOW' && playerFeetY < obs.maxY) canMoveZ = false;
+                            else if (obs.type === 'HIGH' && playerHeadY > obs.minY) canMoveZ = false;
+                        }
+                    }
+
+                    if (canMoveX) this.player.pos.x = newX;
+                    if (canMoveZ) this.player.pos.z = newZ;
+
+                    this.player.stepTimer += delta * (this.player.isSprinting ? 2.8 : (this.player.isCrouching ? 1.0 : 1.7));
+                    if (this.player.stepTimer >= 1.0 && this.player.isGrounded) {
+                        this.player.stepTimer = 0;
+                        this.audio.playWetFootstep(this.player.isSprinting, this.player.isCrouching);
+                    }
+                }
+
+                this.camera.position.copy(this.player.pos);
+                if (isMoving && this.player.isGrounded) {
+                    const bobFreq = this.player.isSprinting ? 14 : (this.player.isCrouching ? 6 : 9);
+                    this.camera.position.y += Math.sin(this.gameTime * bobFreq) * (this.player.isCrouching ? 0.02 : 0.05);
+                }
+
+                const euler = new THREE.Euler(this.player.pitch, this.player.yaw, 0, 'YXZ');
+                this.camera.quaternion.setFromEuler(euler);
+
+                const lookDir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+                this.flashlightTarget.position.copy(this.camera.position).add(lookDir.multiplyScalar(10));
+
+                let closestDist = Infinity;
+                let killer = null;
+
+                for (const entity of this.entities) {
+                    const dist = entity.update(delta, this.player.pos, this.mazeGrid, this.cellSize, this.obstacles);
+                    if (dist < closestDist) closestDist = dist;
+
+                    if (dist < entity.hitboxRadius + 0.45) {
+                        killer = entity;
+                        break;
+                    }
+                }
+
+                if (killer) {
+                    this.triggerEntityDeath(killer);
+                    return;
+                }
+
+                if (closestDist < 24.0) {
+                    const dangerRatio = 1.0 - (closestDist / 24.0);
+                    this.currentBPM = 75 + dangerRatio * 95;
+                    this.dangerAlert.style.opacity = `${dangerRatio}`;
+                    this.glitchOverlay.style.opacity = `${dangerRatio * 0.35}`;
+
+                    if (!this.lastHeartbeatTime || this.gameTime - this.lastHeartbeatTime > (60 / this.currentBPM)) {
+                        this.audio.playHeartbeat(this.currentBPM);
+                        this.lastHeartbeatTime = this.gameTime;
+                    }
+
+                    const bars = Math.floor(dangerRatio * 8) + 2;
+                    this.micLevelEl.innerText = `MIC: [${'█'.repeat(bars)}${'░'.repeat(Math.max(0, 10 - bars))}]`;
+                } else {
+                    this.currentBPM = Math.max(75, this.currentBPM - delta * 15);
+                    this.dangerAlert.style.opacity = '0';
+                    this.glitchOverlay.style.opacity = '0';
+                    this.micLevelEl.innerText = `MIC: [███░░░░░░░]`;
+                }
+
+                this.updateECG(delta, this.currentBPM);
+
+                const distToExit = Math.hypot(this.player.pos.x - this.exitPos.x, this.player.pos.z - this.exitPos.z);
+                if (distToExit < 2.5) this.triggerVictory();
+            }
+
+            render() {
+                if (this.gameState !== 'DYING') {
+                    this.renderer.render(this.scene, this.camera);
+                }
+            }
+
+            loop(timestamp) {
+                if (!this.lastTime) this.lastTime = timestamp;
+                const delta = Math.min((timestamp - this.lastTime) / 1000, 0.1);
+                this.lastTime = timestamp;
+
+                this.update(delta);
+                this.render();
+
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            init() {
+                requestAnimationFrame((t) => this.loop(t));
+            }
+        }
+
+        // 전역 인스턴스 및 100% 확실한 백룸 입장 함수
+        let gameInstance = null;
+
+        window.enterBackroomsGame = function() {
+            if (!gameInstance) {
+                gameInstance = new BackroomsUltimateGame();
+                gameInstance.init();
+            }
+            gameInstance.audio.init();
+            if (gameInstance.audio.ctx && gameInstance.audio.ctx.state === 'suspended') {
+                gameInstance.audio.ctx.resume();
+            }
+            gameInstance.start();
+        };
+
+        window.restartBackroomsGame = function() {
+            if (gameInstance) {
+                gameInstance.restart();
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            gameInstance = new BackroomsUltimateGame();
+            gameInstance.init();
+        });
+    </script>
+</body>
+</html>
